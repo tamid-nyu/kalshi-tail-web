@@ -670,3 +670,15 @@ footer {
     padding-right: var(--md);
   }
 }
+.section-title h2 {
+  white-space: nowrap;
+}
+.section-title .chips {
+  justify-content: end;
+}
+@media (max-width: 900px) {
+  .stats,
+  .stats.four {
+    border-bottom: 0;
+  }
+}
