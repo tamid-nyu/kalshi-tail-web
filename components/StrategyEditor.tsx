@@ -9,7 +9,7 @@ import { Shell } from "./Lab";
 import { AgentChip } from "./Strategies";
 import PublishButton from "./PublishButton";
 import { MemberBar, SignIn, q, useMember, when } from "./member";
-import { Elapsed, Run, RunDetail, RunRows, SourceMark, StatusMark, useRunPoll } from "./Backtests";
+import { Elapsed, Run, RunDetail, RunRows, SourceMark, StatusMark, revealPanel, useRunPoll } from "./Backtests";
 
 type Check = { id: string; ok: boolean; detail: string };
 type DataItem = {
@@ -167,6 +167,7 @@ export default function StrategyEditor({ id }: { id: string }) {
   async function openRun(r: Run) {
     setActive(r);
     setPanel("run");
+    revealPanel(".source-panel");
     if (r.status === "done" && !r.equity) {
       try {
         setActive(await q<Run>(`runs/${r.id}`));
@@ -227,6 +228,7 @@ export default function StrategyEditor({ id }: { id: string }) {
       upsert(r);
       setActive(r);
       setPanel("run");
+      revealPanel(".source-panel");
       loadData();
     } catch (x: any) {
       setErr(x.message);

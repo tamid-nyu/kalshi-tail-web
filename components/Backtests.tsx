@@ -73,6 +73,12 @@ export function StatusMark({ status, error }: { status: string; error?: string |
   return <i className={`mark ${status === "unavailable" ? "off" : "bad"}`} title={error || status} />;
 }
 
+// On narrow screens a side panel stacks above the content; bring it into view when it opens.
+export function revealPanel(selector: string) {
+  if (typeof window === "undefined" || window.innerWidth > 900) return;
+  requestAnimationFrame(() => document.querySelector(selector)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+}
+
 export function useRunPoll(run: Run | null, onUpdate: (r: Run) => void) {
   useEffect(() => {
     if (!run || run.status === "done" || run.status === "failed") return;

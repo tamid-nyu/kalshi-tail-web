@@ -1855,3 +1855,38 @@ button.row.on {
     display: none;
   }
 }
+/* Subgrid rows: the parent grid carries the same column gap as its rows, so no track is narrowed. */
+.dataset-rows {
+  column-gap: var(--md);
+  grid-template-columns: 18px minmax(0, 2.4fr) 48px 64px minmax(0, 1.7fr) 9px 64px;
+}
+.data-rows.with-status {
+  column-gap: var(--sm);
+}
+.run-rows {
+  column-gap: var(--sm);
+}
+.fill-rows {
+  column-gap: var(--md);
+}
+@media (max-width: 600px) {
+  .dataset-rows {
+    grid-template-columns: 18px minmax(0, 1fr) 40px 9px;
+  }
+}
+@media (max-width: 600px) {
+  /* Slice 1 hides the second column of narrow rows; in the catalog that column is the name. */
+  .rows.dataset-rows .row > :nth-child(2) {
+    display: flex;
+  }
+  .datasets-toolbar {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+@media (max-width: 900px) {
+  .toolbar.datasets-toolbar {
+    flex-direction: row;
+    align-items: center;
+  }
+}
