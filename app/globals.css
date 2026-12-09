@@ -1890,3 +1890,15 @@ button.row.on {
     align-items: center;
   }
 }
+/* A subgrid row's side padding is taken out of its first and last tracks, so those tracks include it. */
+.dataset-rows {
+  grid-template-columns: calc(18px + var(--md)) minmax(0, 2.4fr) 48px 64px minmax(0, 1.7fr) 9px calc(64px + var(--md));
+}
+.run-rows {
+  grid-template-columns: calc(9px + var(--sm)) 1fr 1fr 1fr calc(44px + var(--sm));
+}
+@media (max-width: 600px) {
+  .dataset-rows {
+    grid-template-columns: calc(18px + var(--sm)) minmax(0, 1fr) 40px calc(9px + var(--sm));
+  }
+}
