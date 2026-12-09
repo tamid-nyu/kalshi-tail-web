@@ -123,8 +123,8 @@ export function RunRows({ runs, active, onOpen }: { runs: Run[]; active: string 
   );
 }
 
-export function EquityChart({ equity }: { equity: NonNullable<Run["equity"]> }) {
-  const data = equity.map(([t, e, dd, b]) => ({ t: t.slice(0, 10), e, b, dd: dd * 100 }));
+export function EquityChart({ equity, hourly = false }: { equity: NonNullable<Run["equity"]>; hourly?: boolean }) {
+  const data = equity.map(([t, e, dd, b]) => ({ t: hourly ? `${t.slice(5, 10)} ${t.slice(11, 16)}` : t.slice(0, 10), e, b, dd: dd * 100 }));
   // A narrow range (a young live record) needs whole numbers on the axis, or every tick reads the same.
   const values = data.flatMap((d) => [d.e, d.b]).filter((v): v is number => typeof v === "number");
   const narrow = values.length > 0 && Math.max(...values) - Math.min(...values) < 0.05 * Math.max(...values);
@@ -152,7 +152,7 @@ export function EquityChart({ equity }: { equity: NonNullable<Run["equity"]> }) 
         <ResponsiveContainer>
           <AreaChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
             <XAxis dataKey="t" hide />
-            <YAxis width={narrow ? 64 : 52} tickLine={false} axisLine={false} tickFormatter={(v) => `${Number(v).toFixed(0)}%`} />
+            <YAxis width={narrow ? 64 : 52} tickLine={false} axisLine={false} tickFormatter={(v) => `${Number(v).toFixed(narrow ? 2 : 0)}%`} />
             <Tooltip formatter={(v: any) => [`${Number(v).toFixed(1)}%`, "Drawdown"]} />
             <Area dataKey="dd" stroke={C.red} fill={C.red} fillOpacity={0.18} strokeWidth={1} dot={false} isAnimationActive={false} />
           </AreaChart>

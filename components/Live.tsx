@@ -66,6 +66,9 @@ const short = (iso?: string | null) =>
 const days = (d?: number | null) => (d === null || d === undefined ? "–" : `${Math.floor(d)}d`);
 const stamp = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", hour12: false }) + " UTC" : "–";
+// The bar a decision used: a date for daily data, the hour (UTC) for intraday data.
+const bar = (iso: string | null | undefined, cadence: "hour" | "day") =>
+  !iso ? "–" : cadence === "hour" ? `${iso.slice(5, 10)} ${iso.slice(11, 16)}` : iso.slice(0, 10);
 const sign = (v?: number | null) => (!v ? "" : v > 0 ? "gain" : "loss");
 // A drawdown is never positive: no loss yet reads 0, not +0.
 const dd = (v?: number | null, digits = 2) => (v === null || v === undefined ? "–" : v < 0 ? pct(v, digits) : (0).toFixed(digits) + "%");
@@ -184,7 +187,7 @@ export function LiveSection({ view }: { view: LiveView | null }) {
           <dd>v{rec.version}</dd>
         </div>
       </dl>
-      {rec.equity.length > 1 && <EquityChart equity={rec.equity} />}
+      {rec.equity.length > 1 && <EquityChart equity={rec.equity} hourly={rec.cadence === "hour"} />}
 
       {rec.decision && positions.length > 0 && (
         <div className="rows live-rows">
@@ -207,7 +210,7 @@ export function LiveSection({ view }: { view: LiveView | null }) {
                 <span className={`num row-end ${sign(w)}`}>{weight(w)}</span>
                 <span className="num row-end">{weight(h)}</span>
                 <span className="num row-end">{num(p, p < 2 ? 3 : 2)}</span>
-                <span className="num muted row-end">{day(rec.decision!.price_at[s] || rec.decision!.data_at)}</span>
+                <span className="num muted row-end">{bar(rec.decision!.price_at[s] || rec.decision!.data_at, rec.cadence)}</span>
               </div>
             );
           })}
@@ -232,7 +235,7 @@ export function LiveSection({ view }: { view: LiveView | null }) {
                     .map(([s, d]) => `${s} ${pct(d, 0)}`)
                     .join(" · ") || "–"}
                 </span>
-                <span className="num muted">{day(t.data_at)}</span>
+                <span className="num muted">{bar(t.data_at, rec.cadence)}</span>
                 <span className="num">{Math.round(t.equity).toLocaleString("en-US")}</span>
               </div>
             ))}
