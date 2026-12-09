@@ -175,35 +175,41 @@ comments(id, post_id, member_id, body, created_at, deleted_at)
 - `create_post`
 - `fork_strategy`
 
-## Slice 4: live markets (paper trading)
+## Slice 4: live markets (paper trading) (shipped)
 
-**Goal.** A published strategy can be connected to live data and run on a schedule as a paper portfolio, with live performance next to its backtest.
+**Goal.** A published strategy can be connected to live data and run on a schedule as a paper portfolio, with live performance next to its backtest. Paper only: no broker credentials exist anywhere in this system.
 
-**Tables.**
+**Tables** (`studio/migrations/slice4_live.sql`):
 ```
-deployments(id, strategy_id, version, member_id, capital, schedule cron, status active|paused|stopped,
-            started_at, last_run_at)
-paper_ticks(deployment_id, at, positions jsonb, prices jsonb, equity, pnl)
+deployments(id, strategy_id, version, member_id, script, params, data_spec, settings, capital,
+            cadence hour|day, status active|stopped, started_at, stopped_at, last_tick_at, checked_at, last_error)
+paper_ticks(deployment_id, seq, decided_at, data_at, prices, price_at, filled, fees, held, target,
+            equity, benchmark, positions)     -- primary key (deployment_id, seq), unique (deployment_id, data_at)
 ```
+- Connect pins the published version: script, params and DATA are copied in. A trigger refuses any change to them. Reconnecting starts a new record at the newest published version.
+- `paper_ticks` is append-only: a trigger refuses updates and deletes.
 
 **How it runs:**
-- Same sandbox and runner as slice 2, on the newest data window.
-- A Vercel Cron (`/platform/cron/deployments`, `CRON_SECRET`) wakes the due deployments.
-- Fills are simulated at the next available price.
-- Kalshi live prices come from `shared/kalshi.py`, equities from Yahoo delayed quotes.
-- Paper only. No broker credentials exist anywhere in this system, and adding real orders is out of scope.
+- One tick runs at connect, then the Vercel Cron `GET /platform/cron/live` (hourly at :05, `CRON_SECRET`) wakes the due ones. The team is on Pro, so the cron runs hourly.
+- Cadence follows the data: daily data ticks once a day after 22:00 UTC, intraday data (1m, 5m, 1h) every hour.
+- A tick refreshes the data through today, then runs the pinned script in the slice 2 sandbox in the runner's live mode. Live mode reports the target on the newest bar, that bar's timestamp and the newest observed prices.
+- If no new bar has arrived, the tick records nothing.
+- Otherwise it marks the previous holdings to these prices, fills the previous tick's target at these prices (backtest fees and slippage, Kalshi fee), and stores the new target. That target fills at the next tick.
+- Benchmark: equal-weight hold of the traded symbols from the first tick.
+- `LIVE_LIMIT` (default 3) connected strategies per member; one active connection per strategy.
 
 **API routes:**
-- POST `/platform/strategies/{id}/deployments`
-- PATCH `/platform/deployments/{id}` (pause, resume or stop)
-- GET `/platform/deployments/{id}` (equity series and positions)
+- POST, DELETE and GET `/platform/strategies/{id}/live` (connect, disconnect, the current and earlier records)
+- GET `/platform/live/{id}` (one record with every tick)
 - GET `/platform/leaderboard`
+- POST `/platform/live/{id}/tick` and GET `/platform/cron/live` (`CRON_SECRET` only)
 
-**Web.** A live panel on published strategies and a leaderboard row set.
+**Web.** A Live section on `/s/[id]`: stats, equity against the benchmark, and the newest target, held weight and price per symbol. Ticks, earlier records and how it runs sit behind folds. The owner gets Connect and Disconnect. `/leaderboard` is a new nav entry.
 
 **MCP tools:**
-- `deploy_paper`
-- `get_deployment`
+- `connect_strategy`
+- `disconnect_strategy`
+- `get_live_performance`
 - `leaderboard`
 
 ## Slice 5: everything left over
