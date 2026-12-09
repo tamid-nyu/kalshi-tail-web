@@ -24,6 +24,10 @@ ROUTES.DELETE.push(new RegExp(`^(posts|comments)/${ID}$`));
 const DATASET = "([0-9a-f-]{36}|[0-9a-f]{32}|lab-[a-z0-9-]{1,40})";
 ROUTES.GET.push(/^datasets$/, new RegExp(`^datasets/${DATASET}$`), new RegExp(`^strategies/${ID}/(data|runs)$`), new RegExp(`^runs/${ID}$`));
 ROUTES.POST.push(/^datasets$/, new RegExp(`^strategies/${ID}/(data|runs)$`));
+// Slice 4: live paper trading and the leaderboard.
+ROUTES.GET.push(/^leaderboard$/, new RegExp(`^strategies/${ID}/live$`), new RegExp(`^live/${ID}$`));
+ROUTES.POST.push(new RegExp(`^strategies/${ID}/live$`));
+ROUTES.DELETE.push(new RegExp(`^strategies/${ID}/live$`));
 const QUERY = /^\?(cursor=[^&]{1,64}|limit=\d{1,3})(&(cursor=[^&]{1,64}|limit=\d{1,3}))?$/;
 
 async function proxy(req: NextRequest, context: { params: Promise<{ path: string[] }> }) {
