@@ -125,6 +125,10 @@ export function RunRows({ runs, active, onOpen }: { runs: Run[]; active: string 
 
 export function EquityChart({ equity }: { equity: NonNullable<Run["equity"]> }) {
   const data = equity.map(([t, e, dd, b]) => ({ t: t.slice(0, 10), e, b, dd: dd * 100 }));
+  // A narrow range (a young live record) needs whole numbers on the axis, or every tick reads the same.
+  const values = data.flatMap((d) => [d.e, d.b]).filter((v): v is number => typeof v === "number");
+  const narrow = values.length > 0 && Math.max(...values) - Math.min(...values) < 0.05 * Math.max(...values);
+  const axis = (v: number) => (narrow ? Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }) : compact(v));
   return (
     <div className="run-charts">
       <div className="chart medium">
@@ -132,7 +136,7 @@ export function EquityChart({ equity }: { equity: NonNullable<Run["equity"]> }) 
           <ComposedChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid stroke={C.line} vertical={false} />
             <XAxis dataKey="t" minTickGap={60} tickLine={false} axisLine={{ stroke: C.line }} />
-            <YAxis width={52} tickLine={false} axisLine={false} domain={["auto", "auto"]} tickFormatter={(v) => compact(v)} />
+            <YAxis width={narrow ? 64 : 52} tickLine={false} axisLine={false} domain={["auto", "auto"]} tickFormatter={axis} />
             <Tooltip
               formatter={(v: any, k: any) => [
                 Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }),
@@ -148,7 +152,7 @@ export function EquityChart({ equity }: { equity: NonNullable<Run["equity"]> }) 
         <ResponsiveContainer>
           <AreaChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
             <XAxis dataKey="t" hide />
-            <YAxis width={52} tickLine={false} axisLine={false} tickFormatter={(v) => `${Number(v).toFixed(0)}%`} />
+            <YAxis width={narrow ? 64 : 52} tickLine={false} axisLine={false} tickFormatter={(v) => `${Number(v).toFixed(0)}%`} />
             <Tooltip formatter={(v: any) => [`${Number(v).toFixed(1)}%`, "Drawdown"]} />
             <Area dataKey="dd" stroke={C.red} fill={C.red} fillOpacity={0.18} strokeWidth={1} dot={false} isAnimationActive={false} />
           </AreaChart>
