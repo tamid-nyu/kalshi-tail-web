@@ -107,7 +107,7 @@ export default function PublishedStrategy({ id }: { id: string }) {
           {live?.connected && live.current && (
             <a className={`chip live-chip ${(live.current.metrics.total_return ?? 0) < 0 ? "loss" : "gain"}`} href="#live" title="Live since connect">
               <i className="mark ok live-dot" />
-              {live.current.metrics.ticks ? pct(live.current.metrics.total_return, 2) : "Live"}
+              {live.current.metrics.ticks && live.current.metrics.total_return ? pct(live.current.metrics.total_return, 2) : "Live"}
             </a>
           )}
         </div>
