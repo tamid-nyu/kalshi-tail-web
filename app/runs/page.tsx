@@ -9,7 +9,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
-import { API, Shell, Table, money } from "../../components/Lab";
+import { API, C, Shell, Table, money } from "../../components/Lab";
 import { response } from "../../components/client";
 type Params = {
   markets: string[];
@@ -142,22 +142,12 @@ export default function Runs() {
     <Shell active="Backtests">
       <section className="page-heading">
         <div>
-          <p className="breadcrumb">Strategy / Backtests</p>
-          <h1>Test a configuration</h1>
-          <p className="intro">
-            The original walk-forward engine, with stored inputs and
-            reproducible runs.
-          </p>
+          <h1>Backtests</h1>
+          <span className="chip">Walk-forward engine</span>
         </div>
       </section>
       <section className="panel">
         <h2>Run settings</h2>
-        <p className="muted">
-          The default is the committed BTC baseline through November 11. Earlier
-          observations always train the estimator; the start date only changes
-          the reported window. Caps and slippage below are percentages of
-          bankroll and price, respectively.
-        </p>
         <fieldset>
           <legend>Markets</legend>
           <div className="market-options">
@@ -177,13 +167,13 @@ export default function Runs() {
                 />
                 <span>
                   {m.key}
-                  <small>
-                    {m.expiry_days} stored expiry days
-                    {m.history_gate
-                      ? " · gate passed"
-                      : " · below history gate"}
-                    {!m.frozen ? " · exploratory" : ""}
-                  </small>
+                  <span className="chips">
+                    <span className="chip">{m.expiry_days}d</span>
+                    <span className={"chip " + (m.history_gate ? "signal" : "alert")}>
+                      {m.history_gate ? "Gate passed" : "Below gate"}
+                    </span>
+                    {!m.frozen && <span className="chip">Exploratory</span>}
+                  </span>
                 </span>
               </label>
             ))}
@@ -266,13 +256,23 @@ export default function Runs() {
             />
           </label>
         </div>
-        <p className="muted">
-          A history threshold below 150 days is exploratory. #5 and #7 require
-          BTC alone, estimator S, k = 1, C = c, and complete model
-          probabilities. Markets with missing history produce a validation
-          error. V2 and V3 are frozen for a forward verdict read on or after
-          May 12, 2027; until then their runs stop at November 11, 2026.
-        </p>
+        <details>
+          <summary>Rules</summary>
+          <p>
+            The default is the committed BTC baseline through November 11.
+            Earlier observations always train the estimator; the start date
+            only changes the reported window. Caps and slippage are percentages
+            of bankroll and price, respectively.
+          </p>
+          <p>
+            A history threshold below 150 days is exploratory. #5 and #7 require
+            BTC alone, estimator S, k = 1, C = c, and complete model
+            probabilities. Markets with missing history produce a validation
+            error. V2 and V3 are frozen for a forward verdict read on or after
+            May 12, 2027; until then their runs stop at November 11, 2026.
+          </p>
+        </details>
+        <div className="actions result">
         <button
           className="primary"
           disabled={busy || !params.markets.length}
@@ -280,6 +280,7 @@ export default function Runs() {
         >
           {busy ? "Running backtest…" : "Run backtest"}
         </button>
+        </div>
         <p role="status" className="result">
           {message}
         </p>
@@ -328,21 +329,32 @@ export default function Runs() {
             </table>
           </div>
         ) : (
-          <p>No saved runs yet.</p>
+          <span className="chip">No runs</span>
         )}
       </section>
       {run && (
         <section className="panel">
           <div className="section-title">
             <h2>Run {run.id.slice(0, 8)}</h2>
-            <span className="badge">{run.status}</span>
+            <span
+              className={
+                "chip " +
+                (run.status === "completed"
+                  ? "signal"
+                  : run.status === "failed"
+                    ? "loss"
+                    : "alert")
+              }
+            >
+              {run.status}
+            </span>
           </div>
           {run.error && (
             <pre role="alert">{JSON.stringify(run.error, null, 2)}</pre>
           )}
           {run.result && (
             <>
-              <div className="stats">
+              <div className="stats four">
                 {[
                   ["Net P&L", money(run.result.summary.pnl)],
                   ["Return", run.result.summary.return_pct.toFixed(3) + "%"],
@@ -361,28 +373,41 @@ export default function Runs() {
               <div className="chart">
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={run.result.daily}>
-                    <CartesianGrid vertical={false} stroke="var(--line)" />
                     <XAxis dataKey="day" minTickGap={90} />
                     <YAxis domain={["auto", "auto"]} />
                     <Tooltip />
+                    <CartesianGrid vertical={false} stroke={C.line} />
                     <Line
                       dataKey="equity"
-                      stroke="#4677db"
+                      name="Account value"
+                      stroke={C.blue}
                       dot={false}
                       isAnimationActive={false}
                     />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
-              <p className="provenance">
-                Engine {run.result.engine} · Source{" "}
-                {run.result.source_commit.slice(0, 12)}
-                <br />
-                Ordered input SHA-256: {run.result.input_sha256}
-              </p>
+              <div className="chips">
+                <span className="chip">{run.result.engine}</span>
+                <span className="chip">
+                  src {run.result.source_commit.slice(0, 12)}
+                </span>
+                {run.result.warning && (
+                  <span className="chip alert">Warning</span>
+                )}
+              </div>
               {run.result.warning && (
-                <p className="muted">{run.result.warning}</p>
+                <details>
+                  <summary>Warning</summary>
+                  <p>{run.result.warning}</p>
+                </details>
               )}
+              <details>
+                <summary>Provenance</summary>
+                <p className="provenance">
+                  Ordered input SHA-256: {run.result.input_sha256}
+                </p>
+              </details>
               <details>
                 <summary>Parameters</summary>
                 <pre>{JSON.stringify(run.parameters, null, 2)}</pre>
@@ -435,12 +460,25 @@ export default function Runs() {
             </label>
           ))}
         </div>
-        <button disabled={!left || !right} onClick={compare}>
+        <button className="primary" disabled={!left || !right} onClick={compare}>
           Compare runs
         </button>
         {comparison && (
           <>
-            <p>Right minus left P&L: {money(comparison.pnl_difference)}</p>
+            <dl className="kv">
+              <dt>Right − left P&L</dt>
+              <dd
+                className={
+                  comparison.pnl_difference > 0
+                    ? "gain"
+                    : comparison.pnl_difference < 0
+                      ? "loss"
+                      : undefined
+                }
+              >
+                {money(comparison.pnl_difference)}
+              </dd>
+            </dl>
             <div className="two-col">
               {[
                 ["Left", comparison.left],
@@ -468,22 +506,25 @@ export default function Runs() {
                   <Line
                     name="Left account value"
                     dataKey="left"
-                    stroke="#4677db"
+                    stroke={C.blue}
                     dot={false}
                   />
                   <Line
                     name="Right account value"
                     dataKey="right"
-                    stroke="#c45d73"
+                    stroke={C.white}
                     dot={false}
                   />
                 </LineChart>
               </ResponsiveContainer>
             </div>
-            <p className="muted">
-              Curves use each run’s reported window. Compare matching dates and
-              inputs for a meaningful result.
-            </p>
+            <details>
+              <summary>Notes</summary>
+              <p>
+                Curves use each run’s reported window. Compare matching dates
+                and inputs for a meaningful result.
+              </p>
+            </details>
           </>
         )}
       </section>

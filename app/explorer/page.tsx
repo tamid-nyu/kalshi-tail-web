@@ -45,11 +45,7 @@ export default function Explorer() {
     <Shell active="Kalshi explorer">
       <section className="page-heading">
         <div>
-          <p className="breadcrumb">Market data / Kalshi</p>
-          <h1>Explore the ladder</h1>
-          <p className="intro">
-            Current quotes, longshots and frozen-rule eligibility.
-          </p>
+          <h1>Kalshi explorer</h1>
         </div>
       </section>
       <section className="panel">
@@ -87,7 +83,7 @@ export default function Explorer() {
               <option value="P">P · pooled</option>
             </select>
           </label>
-          <button onClick={refresh} disabled={busy}>
+          <button className="primary" onClick={refresh} disabled={busy}>
             {busy ? "Loading…" : "Refresh ladder"}
           </button>
         </div>
@@ -102,15 +98,31 @@ export default function Explorer() {
           <section className="panel">
             <div className="section-title">
               <h2>{data.event}</h2>
-              <span className="badge">
-                {data.history_days} prior observed expiry days
+              <span className="chip">
+                {data.history_days}d history
               </span>
             </div>
-            <p className="muted">{data.note}</p>
+            {data.note && (
+              <details>
+                <summary>Notes</summary>
+                <p>{data.note}</p>
+              </details>
+            )}
             {!data.items.length ? (
-              <p>
-                No ladder is listed for this date. Choose another expiry date.
-              </p>
+              <div className="actions result">
+                <span className="chip alert">No ladder listed</span>
+                <label>
+                  Expiry date
+                  <input
+                    type="date"
+                    value={day}
+                    onChange={(e) => setDay(e.target.value)}
+                  />
+                </label>
+                <button onClick={refresh} disabled={busy}>
+                  Load
+                </button>
+              </div>
             ) : (
               <div className="table-scroll">
                 <table>
@@ -133,24 +145,22 @@ export default function Explorer() {
                     {data.items.map((r: any) => (
                       <tr
                         key={r.ticker}
-                        style={
-                          r.longshot ? { background: "var(--subtle)" } : {}
-                        }
+                        className={r.longshot ? "flag" : undefined}
                       >
                         <td>
-                          {r.ticker}
+                          {r.ticker}{" "}
                           {r.longshot && (
-                            <span className="badge">Longshot</span>
+                            <span className="chip signal">Longshot</span>
                           )}
                         </td>
-                        <td>{r.floor}</td>
-                        <td>
+                        <td className="num">{r.floor}</td>
+                        <td className="num">
                           {r.bid == null ? "" : (r.bid * 100).toFixed(1) + "¢"}
                         </td>
-                        <td>
+                        <td className="num">
                           {r.ask == null ? "" : (r.ask * 100).toFixed(1) + "¢"}
                         </td>
-                        <td>{r.side || "No estimate"}</td>
+                        <td>{r.side || "None"}</td>
                         <td>{r.reason}</td>
                         <td>
                           <div className="actions">
