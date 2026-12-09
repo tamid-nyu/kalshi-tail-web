@@ -1564,6 +1564,34 @@ i.mark.busy {
   display: flex;
   padding: 4px;
 }
+.data-state .mark-button {
+  display: flex;
+  padding: 4px;
+  border: 0;
+  background: none;
+}
+.data-row.has-swap {
+  border-bottom: 0;
+  padding-bottom: 4px;
+}
+.swap-row {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sm);
+  padding: 0 0 9px;
+  border-bottom: 1px solid var(--line);
+}
+.swap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.swap s,
+.symbol-missing {
+  color: var(--red);
+}
 
 /* Runs on the strategy page */
 .run-rows {

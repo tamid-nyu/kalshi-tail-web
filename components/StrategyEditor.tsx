@@ -1,6 +1,6 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import CodeMirror from "@uiw/react-codemirror";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import CodeMirror, { ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { python } from "@codemirror/lang-python";
 import { EditorView } from "@codemirror/view";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
@@ -20,7 +20,14 @@ type DataItem = {
   tradable: boolean;
   stale: boolean;
   dataset: { id: string; status: string; error: string | null; rows: number | null } | null;
+  unresolved?: Unresolved[];
 };
+type Unresolved = {
+  symbol: string | null;
+  detail: string;
+  candidates: { symbol: string; title?: string; opened?: string; closes?: string }[];
+};
+const quoted = (sym: string) => new RegExp(`(["'])${sym.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\1`, "g");
 const RUN_CHECKS = ["syntax", "imports", "sandbox", "entrypoint", "data", "params"];
 type Strategy = {
   id: string;
@@ -118,6 +125,8 @@ export default function StrategyEditor({ id }: { id: string }) {
   const [starting, setStarting] = useState(false);
   const [source, setSource] = useState<string | null>(null);
   const [versions, setVersions] = useState<any[] | null>(null);
+  const [swapping, setSwapping] = useState(false);
+  const cm = useRef<ReactCodeMirrorRef>(null);
 
   const load = useCallback(
     (v: Strategy) => {
@@ -162,6 +171,31 @@ export default function StrategyEditor({ id }: { id: string }) {
     } finally {
       setPulling(false);
     }
+  }
+
+  async function swap(old: string, next: string) {
+    if (!s) return;
+    setSwapping(true);
+    setErr("");
+    try {
+      const body = { version: s.version, script: script.replace(quoted(old), (_m, mark) => mark + next + mark) };
+      load(await q<Strategy>(`strategies/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+      setVersions(null);
+    } catch (x: any) {
+      setErr(x.message);
+    } finally {
+      setSwapping(false);
+    }
+  }
+
+  function reveal(sym: string | null, name: string) {
+    const view = cm.current?.view;
+    if (!view) return;
+    const text = view.state.doc.toString();
+    const m = quoted(sym || name).exec(text);
+    if (!m) return;
+    view.dispatch({ selection: { anchor: m.index + 1, head: m.index + m[0].length - 1 }, scrollIntoView: true });
+    view.focus();
   }
 
   async function openRun(r: Run) {
@@ -320,6 +354,7 @@ export default function StrategyEditor({ id }: { id: string }) {
       <div className={`workbench${panel === "source" ? " with-source" : panel === "run" && active ? " with-run" : ""}`}>
         <div className="editor" aria-label="Strategy script">
           <CodeMirror
+            ref={cm}
             value={script}
             onChange={setScript}
             extensions={extensions}
@@ -349,27 +384,68 @@ export default function StrategyEditor({ id }: { id: string }) {
               {s.data_spec.map((d, i) => {
                 const item = data?.find((x) => x.name === d.name);
                 const ds = item?.dataset;
+                const bad = ds?.status === "ready" ? [] : item?.unresolved || [];
+                const swaps = bad.filter((u) => u.symbol && u.candidates?.length);
                 return (
-                  <div className="data-row" key={i}>
-                    <SourceMark source={d.source} />
-                    <strong>{d.name}</strong>
-                    <span className="num">{d.frequency}</span>
-                    <span className="symbols">{(d.symbols || []).join(" ")}</span>
-                    <span className="num muted">{d.start}</span>
-                    <span className="data-state">
-                      {ds && ds.status === "ready" && !item?.stale ? (
-                        <a href={`/datasets?open=${ds.id}`} aria-label={`${d.name} in the catalog`}>
-                          <StatusMark status="ready" />
-                        </a>
-                      ) : ds && ds.status === "unavailable" ? (
-                        <StatusMark status="unavailable" error={ds.error} />
-                      ) : data === null ? null : (
-                        <button className="chip-button" onClick={pullData} disabled={pulling} title={ds?.error || undefined}>
-                          {pulling ? <i className="mark busy" /> : ds?.status === "failed" ? "Retry" : "Pull"}
-                        </button>
-                      )}
-                    </span>
-                  </div>
+                  <Fragment key={i}>
+                    <div className={`data-row${swaps.length ? " has-swap" : ""}`}>
+                      <SourceMark source={d.source} />
+                      <strong>{d.name}</strong>
+                      <span className="num">{d.frequency}</span>
+                      <span className="symbols">
+                        {(d.symbols || []).map((x: string, j: number) => (
+                          <span key={j} className={bad.some((u) => u.symbol === x) ? "symbol-missing" : undefined}>
+                            {j ? " " : ""}
+                            {x}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="num muted">{d.start}</span>
+                      <span className="data-state">
+                        {bad.length ? (
+                          <button
+                            className="mark-button"
+                            aria-label={`${d.name} in the script`}
+                            title={bad.map((u) => `${u.symbol || d.name}: ${u.detail}`).join("\n")}
+                            onClick={() => reveal(bad[0].symbol, d.name)}
+                          >
+                            <StatusMark status="failed" />
+                          </button>
+                        ) : ds && ds.status === "ready" && !item?.stale ? (
+                          <a href={`/datasets?open=${ds.id}`} aria-label={`${d.name} in the catalog`}>
+                            <StatusMark status="ready" />
+                          </a>
+                        ) : ds && ds.status === "unavailable" ? (
+                          <StatusMark status="unavailable" error={ds.error} />
+                        ) : data === null ? null : (
+                          <button className="chip-button" onClick={pullData} disabled={pulling} title={ds?.error || undefined}>
+                            {pulling ? <i className="mark busy" /> : ds?.status === "failed" ? "Retry" : "Pull"}
+                          </button>
+                        )}
+                      </span>
+                    </div>
+                    {swaps.length > 0 && (
+                      <div className="swap-row">
+                        {swaps.map((u) => (
+                          <span className="swap" key={u.symbol}>
+                            <s>{u.symbol}</s>
+                            <span aria-hidden="true">→</span>
+                            {u.candidates.map((c) => (
+                              <button
+                                key={c.symbol}
+                                className="chip-button"
+                                title={[c.title, c.opened && `${c.opened} – ${c.closes || ""}`].filter(Boolean).join(" · ")}
+                                disabled={swapping || dirty}
+                                onClick={() => swap(u.symbol!, c.symbol)}
+                              >
+                                {c.symbol}
+                              </button>
+                            ))}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </Fragment>
                 );
               })}
             </div>
