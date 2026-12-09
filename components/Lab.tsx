@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { AccountContext, AccountPanel, Member } from "./member";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -87,8 +88,11 @@ export function Shell({
   active?: string;
 }) {
   const inLab = LAB_NAV.some(([key]) => key === active);
+  const [account, setAccount] = useState<Member | null>(null);
+  const [open, setOpen] = useState(false);
+  const ctx = useMemo(() => ({ open: (m: Member) => (setAccount(m), setOpen(true)) }), []);
   return (
-    <>
+    <AccountContext.Provider value={ctx}>
       <header>
         <a className="brand" href="/" aria-label="TAMID Quant">
           <img src="/brand/lockup.png" alt="TAMID Quant" width={170} height={34} />
@@ -110,12 +114,17 @@ export function Shell({
           ))}
         </nav>
       )}
-      <main>{children}</main>
+      <div className={open ? "shell-body with-account" : "shell-body"}>
+        <main>{children}</main>
+        <aside className="account-panel" aria-hidden={!open} inert={!open || undefined}>
+          {account && <AccountPanel key={account.id} member={account} onClose={() => setOpen(false)} />}
+        </aside>
+      </div>
       <footer>
         <img src="/brand/mark.svg" alt="TAMID Quant" width={24} height={22} />
         <span className="chip">Simulated · no live orders</span>
       </footer>
-    </>
+    </AccountContext.Provider>
   );
 }
 export default function Lab() {
