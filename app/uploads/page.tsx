@@ -98,7 +98,7 @@ export default function Uploads() {
     }
   }
   return (
-    <Shell active="Datasets">
+    <Shell active="Uploads">
       <section className="page-heading">
         <div>
           <h1>Datasets</h1>

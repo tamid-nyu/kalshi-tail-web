@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import { python } from "@codemirror/lang-python";
 import { EditorView } from "@codemirror/view";
@@ -9,8 +9,19 @@ import { Shell } from "./Lab";
 import { AgentChip } from "./Strategies";
 import PublishButton from "./PublishButton";
 import { MemberBar, SignIn, q, useMember, when } from "./member";
+import { Elapsed, Run, RunDetail, RunRows, SourceMark, StatusMark, useRunPoll } from "./Backtests";
 
 type Check = { id: string; ok: boolean; detail: string };
+type DataItem = {
+  name: string;
+  source: string;
+  symbols: string[];
+  frequency: string;
+  tradable: boolean;
+  stale: boolean;
+  dataset: { id: string; status: string; error: string | null; rows: number | null } | null;
+};
+const RUN_CHECKS = ["syntax", "imports", "sandbox", "entrypoint", "data", "params"];
 type Strategy = {
   id: string;
   name: string;
@@ -95,7 +106,16 @@ export default function StrategyEditor({ id }: { id: string }) {
   const [writing, setWriting] = useState(false);
   const [err, setErr] = useState("");
   const [missing, setMissing] = useState(false);
-  const [sourceOpen, setSourceOpen] = useState(false);
+  const [panel, setPanel] = useState<"source" | "run" | null>(null);
+  const sourceOpen = panel === "source";
+  const lastPanel = useRef<"source" | "run">("source");
+  if (panel) lastPanel.current = panel;
+  const shown = panel || lastPanel.current;
+  const [data, setData] = useState<DataItem[] | null>(null);
+  const [pulling, setPulling] = useState(false);
+  const [runs, setRuns] = useState<Run[]>([]);
+  const [active, setActive] = useState<Run | null>(null);
+  const [starting, setStarting] = useState(false);
   const [source, setSource] = useState<string | null>(null);
   const [versions, setVersions] = useState<any[] | null>(null);
 
@@ -114,6 +134,45 @@ export default function StrategyEditor({ id }: { id: string }) {
         .then(load)
         .catch((x) => (x.status === 404 ? setMissing(true) : setErr(x.message)));
   }, [member, id, load]);
+
+  const loadData = useCallback(() => {
+    q<DataItem[]>(`strategies/${id}/data`).then(setData).catch(() => setData([]));
+  }, [id]);
+  useEffect(() => {
+    if (!member) return;
+    loadData();
+    q<Run[]>(`strategies/${id}/runs`).then(setRuns).catch(() => setRuns([]));
+  }, [member, id, loadData, s?.version]);
+
+  const upsert = useCallback((r: Run) => {
+    setRuns((rs) => [r, ...rs.filter((x) => x.id !== r.id)].sort((a, b) => b.created_at.localeCompare(a.created_at)));
+    setActive((a) => (a && a.id === r.id ? r : a));
+    if (r.status === "done" || r.status === "failed") loadData();
+  }, [loadData]);
+  const live = runs.find((r) => r.status === "queued" || r.status === "running") || null;
+  useRunPoll(live, upsert);
+
+  async function pullData() {
+    setPulling(true);
+    setErr("");
+    try {
+      setData(await q<DataItem[]>(`strategies/${id}/data`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }));
+    } catch (x: any) {
+      setErr(x.message);
+    } finally {
+      setPulling(false);
+    }
+  }
+
+  async function openRun(r: Run) {
+    setActive(r);
+    setPanel("run");
+    if (r.status === "done" && !r.equity) {
+      try {
+        setActive(await q<Run>(`runs/${r.id}`));
+      } catch {}
+    }
+  }
 
   const dirty = !!s && (script !== s.script || name.trim() !== s.name);
 
@@ -158,8 +217,26 @@ export default function StrategyEditor({ id }: { id: string }) {
     }
   }
 
+  async function startRun() {
+    if (!s) return;
+    setStarting(true);
+    setErr("");
+    try {
+      if (dirty) await save();
+      const r = await q<Run>(`strategies/${id}/runs`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      upsert(r);
+      setActive(r);
+      setPanel("run");
+      loadData();
+    } catch (x: any) {
+      setErr(x.message);
+    } finally {
+      setStarting(false);
+    }
+  }
+
   function toggleSource() {
-    setSourceOpen((o) => !o);
+    setPanel((p) => (p === "source" ? null : "source"));
     if (source === null) q<{ text: string }>(`strategies/${id}/source`).then((v) => setSource(v.text)).catch(() => setSource(""));
   }
 
@@ -225,13 +302,20 @@ export default function StrategyEditor({ id }: { id: string }) {
           <button aria-pressed={sourceOpen} onClick={toggleSource}>
             One-pager
           </button>
+          <button
+            className="primary"
+            onClick={startRun}
+            disabled={starting || !!live || s.checks.some((c) => RUN_CHECKS.includes(c.id) && !c.ok)}
+          >
+            {live ? <Elapsed from={live.started_at || live.created_at} /> : starting ? "Run…" : "Run"}
+          </button>
           <button className="primary" onClick={save} disabled={!dirty || saving}>
             {saving ? "Saving…" : "Save"}
           </button>
         </div>
       </div>
 
-      <div className={`workbench${sourceOpen ? " with-source" : ""}`}>
+      <div className={`workbench${panel === "source" ? " with-source" : panel === "run" && active ? " with-run" : ""}`}>
         <div className="editor" aria-label="Strategy script">
           <CodeMirror
             value={script}
@@ -259,18 +343,41 @@ export default function StrategyEditor({ id }: { id: string }) {
           )}
           <section>
             <h3>Data</h3>
-            <div className="data-rows">
-              {s.data_spec.map((d, i) => (
-                <div className="data-row" key={i}>
-                  <strong>{d.name}</strong>
-                  <span className="chip">{d.source}</span>
-                  <span className="num">{d.frequency}</span>
-                  <span className="symbols">{(d.symbols || []).join(" ")}</span>
-                  <span className="num muted">{d.start}</span>
-                </div>
-              ))}
+            <div className="data-rows with-status">
+              {s.data_spec.map((d, i) => {
+                const item = data?.find((x) => x.name === d.name);
+                const ds = item?.dataset;
+                return (
+                  <div className="data-row" key={i}>
+                    <SourceMark source={d.source} />
+                    <strong>{d.name}</strong>
+                    <span className="num">{d.frequency}</span>
+                    <span className="symbols">{(d.symbols || []).join(" ")}</span>
+                    <span className="num muted">{d.start}</span>
+                    <span className="data-state">
+                      {ds && ds.status === "ready" && !item?.stale ? (
+                        <a href={`/datasets?open=${ds.id}`} aria-label={`${d.name} in the catalog`}>
+                          <StatusMark status="ready" />
+                        </a>
+                      ) : ds && ds.status === "unavailable" ? (
+                        <StatusMark status="unavailable" error={ds.error} />
+                      ) : data === null ? null : (
+                        <button className="chip-button" onClick={pullData} disabled={pulling} title={ds?.error || undefined}>
+                          {pulling ? <i className="mark busy" /> : ds?.status === "failed" ? "Retry" : "Pull"}
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
           </section>
+          {runs.length > 0 && (
+            <section>
+              <h3>Runs</h3>
+              <RunRows runs={runs} active={panel === "run" ? active?.id || null : null} onOpen={openRun} />
+            </section>
+          )}
           {Object.keys(s.params || {}).length > 0 && (
             <section>
               <h3>Params</h3>
@@ -323,11 +430,17 @@ export default function StrategyEditor({ id }: { id: string }) {
             </div>
           </details>
         </aside>
-        <aside className="source-panel" aria-hidden={!sourceOpen}>
-          <div className="source-inner">
-            <h2>{s.source?.filename || "One-pager"}</h2>
-            <pre>{source ?? ""}</pre>
-          </div>
+        <aside className="source-panel" aria-hidden={!panel}>
+          {shown === "run" && active ? (
+            <div className="source-inner run-inner">
+              <RunDetail run={active} onClose={() => setPanel(null)} />
+            </div>
+          ) : (
+            <div className="source-inner">
+              <h2>{s.source?.filename || "One-pager"}</h2>
+              <pre>{source ?? ""}</pre>
+            </div>
+          )}
         </aside>
       </div>
     </Shell>
