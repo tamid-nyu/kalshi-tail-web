@@ -1186,6 +1186,15 @@ code.chip {
   .page-heading .member-bar .member-name {
     display: none;
   }
+  /* In narrow rows the agent state is a mark, not a word (full chip on the strategy page). */
+  .row-name .chip.alert {
+    font-size: 0;
+    width: 9px;
+    height: 9px;
+    padding: 0;
+    flex: none;
+    background: var(--amber);
+  }
 }
 @keyframes scan-short {
   from {
