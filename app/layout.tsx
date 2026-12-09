@@ -13,8 +13,8 @@ const plex = localFont({
   display: "swap",
 });
 export const metadata: Metadata = {
-  title: "Kalshi Tail Lab | TAMID Quant",
-  description: "Walk-forward tail strategy research, ingestion and backtests.",
+  title: "TAMID Quant",
+  description: "TAMID Quant: strategies written from one-pagers, and the Kalshi tail lab.",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
