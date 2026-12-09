@@ -69,6 +69,8 @@ const stamp = (iso?: string | null) =>
 // The bar a decision used: a date for daily data, the hour (UTC) for intraday data.
 const bar = (iso: string | null | undefined, cadence: "hour" | "day") =>
   !iso ? "–" : cadence === "hour" ? `${iso.slice(5, 10)} ${iso.slice(11, 16)}` : iso.slice(0, 10);
+// No change yet reads 0.00%, not +0.00%.
+const ret = (v?: number | null, digits = 2) => (v === 0 ? (0).toFixed(digits) + "%" : pct(v, digits));
 const sign = (v?: number | null) => (!v ? "" : v > 0 ? "gain" : "loss");
 // A drawdown is never positive: no loss yet reads 0, not +0.
 const dd = (v?: number | null, digits = 2) => (v === null || v === undefined ? "–" : v < 0 ? pct(v, digits) : (0).toFixed(digits) + "%");
@@ -164,11 +166,11 @@ export function LiveSection({ view }: { view: LiveView | null }) {
       <dl className="run-stats live-stats">
         <div>
           <dt>Return</dt>
-          <dd className={sign(m.total_return) || undefined}>{pct(m.total_return, 2)}</dd>
+          <dd className={sign(m.total_return) || undefined}>{ret(m.total_return, 2)}</dd>
         </div>
         <div>
           <dt>Benchmark</dt>
-          <dd>{pct(m.benchmark_return, 2)}</dd>
+          <dd>{ret(m.benchmark_return, 2)}</dd>
         </div>
         <div>
           <dt>Max drawdown</dt>
@@ -252,7 +254,7 @@ export function LiveSection({ view }: { view: LiveView | null }) {
                   {day(p.started_at)} → {day(p.stopped_at)}
                 </span>
                 <span>v{p.version}</span>
-                <span className={`num ${sign(p.metrics.total_return)}`}>{pct(p.metrics.total_return, 2)}</span>
+                <span className={`num ${sign(p.metrics.total_return)}`}>{ret(p.metrics.total_return, 2)}</span>
                 <span className="num">{days(p.metrics.days_live)}</span>
               </div>
             ))}
@@ -344,9 +346,9 @@ export default function Leaderboard() {
                 <span className="by-name">{fullName(x.author)}</span>
               </span>
               <span className={`num row-end ${sign(x.metrics.total_return)}`}>
-                {pct(x.metrics.total_return, 2)}
+                {ret(x.metrics.total_return, 2)}
               </span>
-              <span className="num row-end">{pct(x.metrics.benchmark_return, 2)}</span>
+              <span className="num row-end">{ret(x.metrics.benchmark_return, 2)}</span>
               <span className={`num row-end ${sign(x.metrics.max_drawdown)}`}>{dd(x.metrics.max_drawdown, 1)}</span>
               <span className="num row-end">{days(x.metrics.days_live)}</span>
             </a>
