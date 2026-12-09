@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { C, Shell, Table } from "./Lab";
 import { MemberBar, SignIn, q, useMember, when } from "./member";
-import { Dataset, SourceMark, StatusMark, compact, day } from "./Backtests";
+import { Dataset, SourceMark, StatusMark, compact, day, revealPanel } from "./Backtests";
 
 const SOURCES: [string, string, string, string][] = [
   // source, default fields, default frequency, symbol example
@@ -148,8 +148,13 @@ function Preview({ d, onRefresh, busy }: { d: Dataset; onRefresh: () => void; bu
           </div>
         )}
       </dl>
-      {d.status === "failed" && <pre className="run-failed">{d.error}</pre>}
-      {d.origin === "pulled" && (
+      {(d.status === "failed" || d.status === "unavailable") && d.error && (
+        <details className="fold" open={d.status === "failed"}>
+          <summary>{d.status === "failed" ? "Error" : "Unavailable"}</summary>
+          <pre className="run-failed">{d.error}</pre>
+        </details>
+      )}
+      {d.origin === "pulled" && d.status !== "unavailable" && (
         <button className="chip-button refresh" onClick={onRefresh} disabled={busy}>
           {busy ? <i className="mark busy" /> : d.status === "failed" ? "Retry" : "Pull again"}
         </button>
@@ -176,6 +181,7 @@ export default function Datasets() {
   const reload = useCallback(() => q<Dataset[]>("datasets").then(setRows).catch(() => setRows([])), []);
   const show = useCallback(async (id: string) => {
     setPanel(true);
+    revealPanel(".catalog-panel");
     try {
       setOpen(await q<Dataset>(`datasets/${id}`));
     } catch {
@@ -220,7 +226,7 @@ export default function Datasets() {
         </div>
         <MemberBar member={member} />
       </section>
-      <div className="toolbar">
+      <div className="toolbar datasets-toolbar">
         <div className="chips">
           {["yahoo", "coinbase", "fred", "kalshi", "polymarket"].map((s) => (
             <SourceMark key={s} source={s} />
