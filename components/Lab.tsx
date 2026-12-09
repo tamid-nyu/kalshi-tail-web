@@ -63,7 +63,7 @@ export const C = {
 };
 export function Shell({
   children,
-  active = "Research",
+  active = "Kalshi tail",
 }: {
   children: React.ReactNode;
   active?: string;
@@ -76,7 +76,9 @@ export function Shell({
         </a>
         <nav>
           {[
-            ["Research", "/"],
+            ["Strategies", "/"],
+            ["MCP", "/mcp"],
+            ["Kalshi tail", "/kalshi"],
             ["Kalshi explorer", "/explorer"],
             ["Datasets", "/uploads"],
             ["Ingest log", "/ingest"],

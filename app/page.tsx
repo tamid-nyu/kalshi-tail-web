@@ -1,4 +1,4 @@
-import Lab from "../components/Lab";
+import Strategies from "../components/Strategies";
 export default function Page() {
-  return <Lab />;
+  return <Strategies />;
 }
