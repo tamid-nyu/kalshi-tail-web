@@ -1997,3 +1997,9 @@ i.mark.live-dot {
     display: none;
   }
 }
+.live details.fold {
+  margin-top: 0;
+}
+.live details.fold summary {
+  margin-top: 0;
+}
