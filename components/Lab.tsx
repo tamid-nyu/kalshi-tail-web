@@ -4,14 +4,13 @@ import {
   ResponsiveContainer,
   AreaChart,
   Area,
-  LineChart,
-  Line,
   BarChart,
   Bar,
   XAxis,
   YAxis,
   Tooltip,
   CartesianGrid,
+  Cell,
 } from "recharts";
 export const API =
   process.env.NEXT_PUBLIC_API_URL || "https://tamid-quant-api.vercel.app";
@@ -23,7 +22,7 @@ export const money = (v: number) =>
   }).format(v);
 const pct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(2)}%`;
 export function Table({ rows, columns }: { rows: any[]; columns?: string[] }) {
-  if (!rows.length) return <p className="muted">No rows available.</p>;
+  if (!rows.length) return <span className="chip">No rows</span>;
   const cols = columns || Object.keys(rows[0]);
   return (
     <div className="table-scroll">
@@ -39,7 +38,7 @@ export function Table({ rows, columns }: { rows: any[]; columns?: string[] }) {
           {rows.map((r, i) => (
             <tr key={i}>
               {cols.map((c) => (
-                <td key={c}>
+                <td key={c} className={typeof r[c] === "number" ? "num" : undefined}>
                   {typeof r[c] === "number"
                     ? Number.isInteger(r[c])
                       ? r[c]
@@ -54,6 +53,14 @@ export function Table({ rows, columns }: { rows: any[]; columns?: string[] }) {
     </div>
   );
 }
+export const C = {
+  blue: "#42B5E8",
+  white: "#FFFFFF",
+  gray: "#BDBDBD",
+  line: "#383838",
+  green: "#2ECC71",
+  red: "#E74C3C",
+};
 export function Shell({
   children,
   active = "Research",
@@ -61,23 +68,11 @@ export function Shell({
   children: React.ReactNode;
   active?: string;
 }) {
-  const [dark, setDark] = useState(false);
-  useEffect(() => {
-    setDark(localStorage.getItem("theme") === "dark");
-  }, []);
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
-  }, [dark]);
   return (
     <>
       <header>
-        <a className="brand" href="/">
-          <span className="brand-symbol">
-            T<span>Q</span>
-          </span>
-          <span>
-            TAMID Quant<small>NYU · Strategy research</small>
-          </span>
+        <a className="brand" href="/" aria-label="TAMID Quant">
+          <img src="/brand/lockup.png" alt="TAMID Quant" width={170} height={34} />
         </a>
         <nav>
           {[
@@ -98,20 +93,11 @@ export function Shell({
             </a>
           ))}
         </nav>
-        <button
-          className="theme"
-          aria-label="Toggle color theme"
-          onClick={() => {
-            localStorage.setItem("theme", dark ? "light" : "dark");
-            setDark(!dark);
-          }}
-        >
-          {dark ? "Light" : "Dark"}
-        </button>
       </header>
       <main>{children}</main>
       <footer>
-        TAMID at NYU <span>Research simulations. No live orders.</span>
+        <img src="/brand/mark.svg" alt="TAMID Quant" width={24} height={22} />
+        <span className="chip">Simulated · no live orders</span>
       </footer>
     </>
   );
@@ -133,18 +119,25 @@ export default function Lab() {
       })
       .catch((e) => setErr(e.message));
   }, [dataset]);
+  const sign = (v: number) => (v > 0 ? "gain" : v < 0 ? "loss" : undefined);
+  const forwardStatus: Record<string, [string, string]> = {
+    awaiting_ingestion: ["Awaiting ingestion", "alert"],
+    incomplete_history: ["Partial coverage", "alert"],
+  };
   return (
     <Shell>
       <section className="page-heading">
         <div>
-          <p className="breadcrumb">Strategies / Kalshi tail</p>
-          <h1>The tail strategy lab</h1>
-          <p className="intro">
-            Measure the edge. Inspect the risk. Follow the next expiry.
-          </p>
+          <h1>Kalshi tail</h1>
+          <span className="chip signal">Frozen 2026-11-12</span>
+          {data && (
+            <span className="chip">
+              src {data.source_commit.slice(0, 12)}
+            </span>
+          )}
         </div>
         <label>
-          Research dataset
+          Dataset
           <select value={dataset} onChange={(e) => setDataset(e.target.value)}>
             <option value="btc">BTC · long history</option>
             <option value="gate150:S">BTC + SPX · S</option>
@@ -158,17 +151,6 @@ export default function Lab() {
           </select>
         </label>
       </section>
-      <section className="explanation">
-        <h2>How it trades</h2>
-        <p>
-          At 6 and 3 hours before expiry, trade against longshots priced below
-          10¢ or above 90¢. Learn the outcome rate from earlier expiry days,
-          shrink the estimate toward the market, and size each book against its
-          worst settlement. The frozen multi-market settings cap one market at
-          3% of bankroll and the two worst markets together at 4%.
-        </p>
-        <span className="badge">Settings frozen November 12, 2026</span>
-      </section>
       {err ? (
         <div role="alert" className="error">
           Cannot load research data: {err}.{" "}
@@ -176,65 +158,40 @@ export default function Lab() {
         </div>
       ) : !data ? (
         <div className="loading" role="status">
-          Loading source results…
+          Loading…
         </div>
       ) : (
         <>
           <div className="stats">
             {[
-              [
-                "Cumulative return",
-                pct(data.summary.return_pct),
-                "Fixed $1,000 bankroll",
-              ],
-              [
-                "Net P&L",
-                money(data.summary.pnl),
-                `${data.summary.trades} executed trades`,
-              ],
-              [
-                "Maximum drawdown",
-                pct(data.summary.max_drawdown_pct),
-                "From cumulative P&L peak",
-              ],
-              [
-                "Traded expiry days",
-                `${data.summary.traded_days}`,
-                `${data.summary.days} expiry days in history`,
-              ],
-            ].map(([l, v, s]) => (
+              ["Return", pct(data.summary.return_pct), sign(data.summary.return_pct)],
+              ["Net P&L", money(data.summary.pnl), sign(data.summary.pnl)],
+              ["Max drawdown", pct(data.summary.max_drawdown_pct), undefined],
+              ["Trades", `${data.summary.trades}`, undefined],
+              ["Traded days", `${data.summary.traded_days}`, undefined],
+              ["Expiry days", `${data.summary.days}`, undefined],
+            ].map(([l, v, c]) => (
               <div key={l}>
                 <span>{l}</span>
-                <strong>{v}</strong>
-                <small>{s}</small>
+                <strong className={c}>{v}</strong>
               </div>
             ))}
           </div>
           <section className="panel">
             <div className="section-title">
-              <div>
-                <h2>Account value</h2>
-                <p>
-                  {data.summary.start} to {data.summary.end} · USD, including
-                  fees
-                </p>
+              <h2>Account value</h2>
+              <div className="chips">
+                <span className="chip">
+                  {data.summary.start} → {data.summary.end}
+                </span>
+                <span className="chip">USD · net of fees</span>
+                <span className="chip">$1,000 bankroll</span>
               </div>
-              <span className="legend">Portfolio</span>
             </div>
             <div className="chart">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={data.daily}>
-                  <defs>
-                    <linearGradient id="equity" x1="0" y1="0" x2="0" y2="1">
-                      <stop
-                        offset="0%"
-                        stopColor="#4677db"
-                        stopOpacity={0.25}
-                      />
-                      <stop offset="100%" stopColor="#4677db" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid vertical={false} stroke="var(--line)" />
+                  <CartesianGrid vertical={false} stroke={C.line} />
                   <XAxis
                     dataKey="day"
                     minTickGap={70}
@@ -245,8 +202,10 @@ export default function Lab() {
                   <Area
                     type="monotone"
                     dataKey="equity"
-                    stroke="#4677db"
-                    fill="url(#equity)"
+                    name="Account value"
+                    stroke={C.blue}
+                    fill={C.blue}
+                    fillOpacity={0.08}
                     strokeWidth={2}
                     isAnimationActive={false}
                   />
@@ -261,17 +220,31 @@ export default function Lab() {
                   <Tooltip />
                   <Area
                     dataKey="drawdown"
-                    stroke="#c45d73"
-                    fill="#c45d7330"
+                    name="Drawdown %"
+                    stroke={C.red}
+                    fill={C.red}
+                    fillOpacity={0.15}
                     isAnimationActive={false}
                   />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-            <p className="muted">
-              Drawdown (%) · Mean daily return is not significantly above zero.
-              Fill prices can breach the assumed cap.
-            </p>
+            <details>
+              <summary>How it trades</summary>
+              <p>
+                At 6 and 3 hours before expiry, trade against longshots priced
+                below 10¢ or above 90¢. Learn the outcome rate from earlier
+                expiry days, shrink the estimate toward the market, and size
+                each book against its worst settlement. The frozen multi-market
+                settings cap one market at 3% of bankroll and the two worst
+                markets together at 4%.
+              </p>
+              <p>
+                Lower chart is drawdown (%) from the cumulative P&L peak. Mean
+                daily return is not significantly above zero. Fill prices can
+                breach the assumed cap. All values come from the research API.
+              </p>
+            </details>
           </section>
           <div className="two-col">
             <section className="panel">
@@ -286,69 +259,103 @@ export default function Lab() {
                     />
                     <YAxis width={45} />
                     <Tooltip formatter={(v) => money(Number(v))} />
-                    <Bar
-                      dataKey="pnl"
-                      fill="#4677db"
-                      isAnimationActive={false}
-                    />
+                    <Bar dataKey="pnl" name="P&L" isAnimationActive={false}>
+                      {data.daily.map((d: any, i: number) => (
+                        <Cell key={i} fill={d.pnl < 0 ? C.red : C.green} />
+                      ))}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </section>
-            <section className="forward">
-              <span className="badge">Clean out-of-sample check</span>
-              <h2>
-                Forward test
-                <br />
-                since November 12
-              </h2>
-              <p>
-                BTC + SPX under the frozen 150-day history gate. Gold, WTI and
-                natural gas remain exploratory.
-              </p>
-              {data.forward.status === "awaiting_ingestion" ? (
-                <p className="muted">
-                  No post-freeze observations ingested yet. Historical results
-                  end November 11.
+            <section className="panel">
+              <div className="section-title">
+                <h2>Forward test</h2>
+                <div className="chips">
+                  <span className="chip">Since 2026-11-12</span>
+                  {forwardStatus[data.forward.status] ? (
+                    <span
+                      className={
+                        "chip " + forwardStatus[data.forward.status][1]
+                      }
+                    >
+                      {forwardStatus[data.forward.status][0]}
+                    </span>
+                  ) : (
+                    <span className="chip signal">Current</span>
+                  )}
+                </div>
+              </div>
+              <dl className="kv">
+                <dt>Markets</dt>
+                <dd>BTC + SPX</dd>
+                <dt>History gate</dt>
+                <dd>150 days</dd>
+                {data.forward.summary && (
+                  <>
+                    <dt>Trades</dt>
+                    <dd>{data.forward.summary.trades}</dd>
+                    <dt>P&L</dt>
+                    <dd className={sign(data.forward.summary.pnl)}>
+                      {money(data.forward.summary.pnl)}
+                    </dd>
+                    <dt>Expiry days</dt>
+                    <dd>{data.forward.summary.days}</dd>
+                  </>
+                )}
+                {data.forward.missing_frozen_markets?.length > 0 && (
+                  <>
+                    <dt>Missing history</dt>
+                    <dd>{data.forward.missing_frozen_markets.join(", ")}</dd>
+                  </>
+                )}
+                {data.forward.blinded_estimators?.length > 0 && (
+                  <>
+                    <dt>
+                      Blinded until
+                    </dt>
+                    <dd>{data.forward.forward_open}</dd>
+                  </>
+                )}
+              </dl>
+              <div className="actions result">
+                <a href="/ingest">Ingest log</a>
+              </div>
+              <details>
+                <summary>Notes</summary>
+                <p>
+                  Clean out-of-sample check: BTC + SPX under the frozen 150-day
+                  history gate. Gold, WTI and natural gas remain exploratory.
                 </p>
-              ) : (
-                <>
+                {data.forward.status === "awaiting_ingestion" && (
                   <p>
-                    {data.forward.status === "incomplete_history"
-                      ? "Partial coverage: " +
-                        data.forward.missing_frozen_markets.join(", ") +
-                        " needs historical observations."
-                      : "Forward observations are current."}
+                    No post-freeze observations ingested yet. Historical results
+                    end November 11.
                   </p>
-                  {data.forward.summary && (
-                    <p>
-                      {data.forward.summary.trades} trades ·{" "}
-                      {money(data.forward.summary.pnl)} P&L over{" "}
-                      {data.forward.summary.days} observed expiry days.
-                    </p>
-                  )}
-                  {data.forward.blinded_estimators?.length > 0 && (
-                    <p className="muted">
-                      Shown for v1 estimators S and P.{" "}
-                      {data.forward.blinded_estimators.join(" and ")} are scored
-                      once on or after {data.forward.forward_open}, as
-                      pre-registered.
-                    </p>
-                  )}
-                  <p className="muted">{data.forward.note}</p>
-                </>
-              )}
-              <a href="/ingest">View ingestion history</a>
+                )}
+                {data.forward.blinded_estimators?.length > 0 && (
+                  <p>
+                    Shown for v1 estimators S and P.{" "}
+                    {data.forward.blinded_estimators.join(" and ")} are scored
+                    once on or after {data.forward.forward_open}, as
+                    pre-registered.
+                  </p>
+                )}
+                {data.forward.note && <p>{data.forward.note}</p>}
+              </details>
             </section>
           </div>
           <section className="panel">
             <h2>Market contribution & correlation</h2>
-            <p className="muted">
-              Full selected history. Correlations use days when both markets
-              traded.
-            </p>
             <Table rows={data.markets} />
             {data.correlation.length > 0 && <Table rows={data.correlation} />}
+            <details>
+              <summary>Notes</summary>
+              <p>
+                Full selected history. Correlations use days when both markets
+                traded.
+              </p>
+            </details>
           </section>
           <section className="panel">
             <div className="section-title">
@@ -362,12 +369,6 @@ export default function Lab() {
                 <option value="check">Check: Jan to Jun 2026</option>
               </select>
             </div>
-            <p className="muted">
-              S learns each market separately. P adds cross-market pooling.
-              Five-market comparisons break the 150-day gate and are
-              exploratory. No holdout Sharpe improvement over BTC alone excludes
-              zero.
-            </p>
             <Table
               rows={data.variants.filter((r: any) => r.period === period)}
               columns={[
@@ -389,30 +390,44 @@ export default function Lab() {
                 )}
               />
             ) : (
-              <p className="muted">
+              <div className="actions">
+                <span className="chip alert">Not committed</span>
+                <a href="/runs">Run #5 or #7</a>
+              </div>
+            )}
+            <details>
+              <summary>Notes</summary>
+              <p>
+                S learns each market separately. P adds cross-market pooling.
+                Five-market comparisons break the 150-day gate and are
+                exploratory. No holdout Sharpe improvement over BTC alone
+                excludes zero.
+              </p>
+              <p>
                 Base is shown above. #5 (model prior) and #7 (learned logistic
                 estimator) are available as backtest variants; their output was
                 not committed in the source.
               </p>
-            )}
+            </details>
           </section>
           <section className="panel">
-            <h2>Calibration / reliability</h2>
-            <p className="muted">
-              BTC model probability bins from the committed long-history
-              reliability CSV.
-            </p>
+            <h2>Calibration</h2>
             <Table rows={data.calibration} />
+            <details>
+              <summary>Notes</summary>
+              <p>
+                BTC model probability bins from the committed long-history
+                reliability CSV.
+              </p>
+            </details>
           </section>
           <section className="panel">
             <div className="section-title">
-              <h2>
-                Trade ledger <small>{data.trades.length} trades</small>
-              </h2>
+              <h2>Trade ledger</h2>
               <div className="controls">
                 <input
                   aria-label="Filter ticker or date"
-                  placeholder="Filter ticker or date"
+                  placeholder="Ticker or date"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -448,10 +463,6 @@ export default function Lab() {
               ]}
             />
           </section>
-          <p className="provenance">
-            Source commit {data.source_commit.slice(0, 12)} · All displayed
-            values come from the research API.
-          </p>
         </>
       )}
     </Shell>

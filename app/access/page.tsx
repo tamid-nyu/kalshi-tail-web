@@ -46,26 +46,20 @@ export default function Access() {
     <Shell active="Write access">
       <section className="page-heading">
         <div>
-          <p className="breadcrumb">Lab / Write access</p>
-          <h1>
-            {signed ? "Write access is active" : "Sign in to make changes"}
-          </h1>
-          <p className="intro">
-            Research reads are public. Uploads, ingestion and backtest creation
-            require sign-in.
-          </p>
+          <h1>Write access</h1>
+          <span className={"chip " + (signed ? "signal" : "")}>
+            {signed ? "Signed in" : "Read only"}
+          </span>
         </div>
       </section>
       <section className="panel access-panel">
         {signed ? (
           <>
-            <p>
-              Your session lasts eight hours. The API bearer token stays on the
-              server.
-            </p>
             <div className="actions">
-              <a href="/uploads">Upload a dataset</a>
-              <a href="/runs">Run a backtest</a>
+              <span className="chip">8h session</span>
+              <a href="/uploads">Datasets</a>
+              <a href="/runs">Backtests</a>
+              <a href="/ingest">Ingest log</a>
               <button onClick={logout}>Sign out</button>
             </div>
           </>
@@ -81,16 +75,23 @@ export default function Access() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </label>
-            <p className="muted">
-              Use the separate lab sign-in password supplied by the project
-              administrator.
-            </p>
             <button className="primary" disabled={busy}>
               {busy ? "Signing in…" : "Sign in"}
             </button>
           </form>
         )}
-        <p role="status">{message}</p>
+        <p role="status" className="result">
+          {message}
+        </p>
+        <details>
+          <summary>Notes</summary>
+          <p>
+            Research reads are public. Uploads, ingestion and backtest creation
+            require sign-in with the separate lab password from the project
+            administrator. Sessions last eight hours; the API bearer token stays
+            on the server.
+          </p>
+        </details>
       </section>
     </Shell>
   );

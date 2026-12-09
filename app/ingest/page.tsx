@@ -45,20 +45,12 @@ export default function Ingest() {
     <Shell active="Ingest log">
       <section className="page-heading">
         <div>
-          <p className="breadcrumb">Data / Ingestion</p>
-          <h1>Keep the forward test current</h1>
-          <p className="intro">
-            Settled observations from Kalshi, with every attempt recorded.
-          </p>
+          <h1>Ingest log</h1>
+          <span className="chip">Daily 23:00 UTC</span>
         </div>
       </section>
       <section className="panel">
-        <h2>Pull a completed expiry day</h2>
-        <p>
-          The daily job runs at 23:00 UTC, after 5pm New York time year-round,
-          and pulls the previous day. Re-running a day replaces its observation
-          partition without duplicating rows.
-        </p>
+        <h2>Pull an expiry day</h2>
         <div className="form-grid">
           <label>
             Expiry day
@@ -67,7 +59,6 @@ export default function Ingest() {
               value={day}
               onChange={(e) => setDay(e.target.value)}
             />
-            <small>Leave blank for yesterday in New York.</small>
           </label>
           <label>
             Markets
@@ -83,7 +74,18 @@ export default function Ingest() {
           </button>
           <button onClick={refresh}>Refresh log</button>
         </div>
-        <p role="status">{message}</p>
+        <p role="status" className="result">
+          {message}
+        </p>
+        <details>
+          <summary>Notes</summary>
+          <p>
+            The daily job runs at 23:00 UTC, after 5pm New York time
+            year-round, and pulls the previous day. A blank expiry day means
+            yesterday in New York. Re-running a day replaces its observation
+            partition without duplicating rows.
+          </p>
+        </details>
       </section>
       {logs.length ? (
         logs.map((log) => (
@@ -92,11 +94,11 @@ export default function Ingest() {
               <h2>
                 {log.day} · {log.status}
               </h2>
-              <span className="badge">{log.rows} observations</span>
+              <div className="chips">
+                <span className="chip">{log.rows} rows</span>
+                <span className="chip">{log.started}</span>
+              </div>
             </div>
-            <p className="muted">
-              Started {log.started} · {log.id}
-            </p>
             <Table
               rows={log.markets}
               columns={["market", "status", "rows", "contracts", "error"]}
@@ -108,7 +110,7 @@ export default function Ingest() {
         ))
       ) : (
         <section className="panel">
-          <p>No ingestion attempts yet. Run a completed expiry day above.</p>
+          <span className="chip">No attempts</span>
         </section>
       )}
     </Shell>

@@ -101,12 +101,9 @@ export default function Uploads() {
     <Shell active="Datasets">
       <section className="page-heading">
         <div>
-          <p className="breadcrumb">Data / Manual uploads</p>
-          <h1>Bring your own observations</h1>
-          <p className="intro">
-            Preview, map and save versioned CSV or JSON datasets. Reads are
-            public; upload research data you intend to share.
-          </p>
+          <h1>Datasets</h1>
+          <span className="chip">CSV · JSON · 4 MB</span>
+          <span className="chip alert">Public reads</span>
         </div>
       </section>
       <section className="panel">
@@ -118,10 +115,7 @@ export default function Uploads() {
             pick(e.dataTransfer.files[0]);
           }}
         >
-          <h2>Drop a CSV or JSON file</h2>
-          <p className="muted">
-            Up to 4 MB. JSON must be an array of row objects.
-          </p>
+          <h2>CSV or JSON file</h2>
           <input
             aria-label="Choose CSV or JSON"
             type="file"
@@ -129,9 +123,9 @@ export default function Uploads() {
             onChange={(e) => pick(e.target.files?.[0])}
           />
           {file && (
-            <p>
+            <span className="chip signal">
               {file.name} · {(file.size / 1000).toFixed(1)} KB
-            </p>
+            </span>
           )}
         </div>
         <div className="form-grid">
@@ -140,7 +134,7 @@ export default function Uploads() {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Optional name"
+              placeholder="Optional"
             />
           </label>
           <label>
@@ -153,14 +147,6 @@ export default function Uploads() {
             </select>
           </label>
         </div>
-        <p className="muted">
-          For column mapping, preview as a custom dataset first. Map source
-          names below, then select the observation type and validate again.
-          Required observation fields: ticker, expiry, day, H, y, bid, ask,
-          bid_f, ask_f, floor, strike_type. Prices are probabilities from 0 to
-          1; H is 6 or 3 for trading (source 12h rows are accepted and ignored);
-          y is the settled 0/1 outcome.
-        </p>
         {preview && (
           <>
             <h3>Column mapping</h3>
@@ -178,7 +164,7 @@ export default function Uploads() {
                 </label>
               ))}
             </div>
-            <p>{preview.rows} rows</p>
+            <span className="chip">{preview.rows} rows</span>
             <Table rows={preview.sample} />
           </>
         )}
@@ -199,6 +185,21 @@ export default function Uploads() {
             {message}
           </p>
         )}
+        <details>
+          <summary>Format</summary>
+          <p>
+            Up to 4 MB. JSON must be an array of row objects. Reads are public;
+            upload research data you intend to share.
+          </p>
+          <p>
+            For column mapping, preview as a custom dataset first. Map source
+            names, then select the observation type and validate again.
+            Required observation fields: ticker, expiry, day, H, y, bid, ask,
+            bid_f, ask_f, floor, strike_type. Prices are probabilities from 0
+            to 1; H is 6 or 3 for trading (source 12h rows are accepted and
+            ignored); y is the settled 0/1 outcome.
+          </p>
+        </details>
       </section>
       <section className="panel">
         <h2>Saved dataset versions</h2>
@@ -224,8 +225,8 @@ export default function Uploads() {
                   <tr key={r.id}>
                     <td>{r.name}</td>
                     <td>{r.kind}</td>
-                    <td>{r.rows}</td>
-                    <td>{r.version}</td>
+                    <td className="num">{r.rows}</td>
+                    <td className="num">{r.version}</td>
                     <td>{r.id}</td>
                     <td>
                       <div className="actions">
@@ -250,7 +251,7 @@ export default function Uploads() {
             </table>
           </div>
         ) : (
-          <p className="muted">No uploaded datasets yet. Add one above.</p>
+          <span className="chip">No datasets</span>
         )}
       </section>
     </Shell>
