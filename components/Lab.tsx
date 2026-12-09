@@ -66,6 +66,7 @@ const NAV: [string, string][] = [
   ["Strategies", "/"],
   ["Datasets", "/datasets"],
   ["Feed", "/feed"],
+  ["Leaderboard", "/leaderboard"],
   ["Kalshi", "/kalshi"],
   ["MCP", "/mcp"],
 ];
