@@ -1902,3 +1902,98 @@ button.row.on {
     grid-template-columns: calc(18px + var(--sm)) minmax(0, 1fr) 40px calc(9px + var(--sm));
   }
 }
+
+/* Slice 4: live paper trading and the leaderboard. */
+.live {
+  display: flex;
+  flex-direction: column;
+  gap: var(--md);
+  max-width: 880px;
+  margin-top: var(--xl);
+}
+.live-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm);
+}
+.live-head h3 {
+  margin: 0;
+}
+i.mark.live-dot {
+  animation: live-pulse 2.4s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.live-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.live-chip:hover {
+  text-decoration: none;
+  background: var(--surface);
+}
+.live-rows {
+  column-gap: var(--md);
+  grid-template-columns: minmax(0, 1fr) 84px 84px 96px calc(96px + var(--md));
+}
+.leader-rows {
+  column-gap: var(--md);
+  grid-template-columns: calc(24px + var(--md)) minmax(0, 2.2fr) minmax(0, 1.4fr) 84px 84px 72px calc(52px + var(--md));
+}
+.leader-rows .by {
+  display: flex;
+  min-width: 0;
+}
+.leader-rows .by-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.leader-rows .row.mine strong {
+  color: var(--blue);
+}
+.leader-rows .row .live-connect {
+  overflow: visible;
+}
+.leader-rows .open-row {
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  i.mark.live-dot {
+    animation: none;
+  }
+}
+@media (max-width: 600px) {
+  .leader-rows {
+    column-gap: var(--sm);
+    grid-template-columns: calc(20px + var(--sm)) minmax(0, 1fr) 76px calc(36px + var(--sm));
+  }
+  .rows.leader-rows .row > :nth-child(2) {
+    display: flex;
+  }
+  .rows.leader-rows .row > :nth-child(3),
+  .rows.leader-rows .row > :nth-child(5),
+  .rows.leader-rows .row > :nth-child(6) {
+    display: none;
+  }
+  .live-rows {
+    column-gap: var(--sm);
+    grid-template-columns: minmax(0, 1fr) 72px calc(84px + var(--sm));
+  }
+  .rows.live-rows .row > :nth-child(2) {
+    display: revert;
+  }
+  .rows.live-rows .row > :nth-child(3),
+  .rows.live-rows .row > :nth-child(5) {
+    display: none;
+  }
+}

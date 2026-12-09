@@ -123,7 +123,7 @@ export function RunRows({ runs, active, onOpen }: { runs: Run[]; active: string 
   );
 }
 
-function EquityChart({ equity }: { equity: NonNullable<Run["equity"]> }) {
+export function EquityChart({ equity }: { equity: NonNullable<Run["equity"]> }) {
   const data = equity.map(([t, e, dd, b]) => ({ t: t.slice(0, 10), e, b, dd: dd * 100 }));
   return (
     <div className="run-charts">

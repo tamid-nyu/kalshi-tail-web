@@ -8,6 +8,8 @@ import { tags as t } from "@lezer/highlight";
 import { Shell } from "./Lab";
 import { MemberBar, SignIn, q, useMember, when } from "./member";
 import { Avatar, BacktestMarks, Backtest, Comment, Comments, Person, fullName } from "./social";
+import { LiveControl, LiveSection, useLive } from "./Live";
+import { pct } from "./Backtests";
 
 type Published = {
   id: string;
@@ -60,6 +62,7 @@ export default function PublishedStrategy({ id }: { id: string }) {
   const [missing, setMissing] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
   const extensions = useMemo(() => [python(), theme, highlight, EditorView.editable.of(false)], []);
+  const { view: live, load: loadLive } = useLive(id, !!s);
 
   useEffect(() => {
     if (member)
@@ -101,8 +104,15 @@ export default function PublishedStrategy({ id }: { id: string }) {
           </a>
           <span className="muted num">{when(s.published_at)}</span>
           <BacktestMarks backtest={s.backtest} />
+          {live?.connected && live.current && (
+            <a className={`chip live-chip ${(live.current.metrics.total_return ?? 0) >= 0 ? "gain" : "loss"}`} href="#live" title="Live since connect">
+              <i className="mark ok live-dot" />
+              {live.current.metrics.ticks ? pct(live.current.metrics.total_return, 2) : "Live"}
+            </a>
+          )}
         </div>
         <div className="toolbar-actions">
+          <LiveControl view={live} onChange={loadLive} />
           {s.is_owner && (
             <a className="button-link" href={`/strategies/${s.id}`}>
               {s.backtest ? "Edit" : "Backtest"}
@@ -174,6 +184,8 @@ export default function PublishedStrategy({ id }: { id: string }) {
           </div>
         </aside>
       </div>
+
+      <LiveSection view={live} />
 
       <h3>Comments</h3>
       <div className="feed solo">

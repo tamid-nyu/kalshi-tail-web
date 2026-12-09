@@ -47,7 +47,7 @@ export default function PublishButton({
     <>
       {error}
       <a className="chip signal publish-link" href={`/s/${id}`} title="Published view">
-        Live v{publishedVersion}
+        Published v{publishedVersion}
       </a>
       {publishedVersion !== version && (
         <button className="primary" onClick={() => act("publish")} disabled={busy || dirty}>
