@@ -10,6 +10,17 @@ const ROUTES: Record<string, RegExp[]> = {
   PATCH: [new RegExp(`^strategies/${ID}$`)],
   DELETE: [new RegExp(`^me/tokens/${ID}$`)],
 };
+// Slice 3: publishing, feed, posts, comments, member pages.
+ROUTES.GET.push(/^feed$/, new RegExp(`^(published|posts)/${ID}(/comments)?$`), new RegExp(`^members/${ID}$`));
+ROUTES.POST.push(
+  new RegExp(`^strategies/${ID}/(publish|unpublish)$`),
+  /^posts$/,
+  new RegExp(`^(posts|published)/${ID}/comments$`),
+  new RegExp(`^(posts|comments)/${ID}/(hide|unhide)$`),
+);
+ROUTES.PATCH.push(new RegExp(`^(posts|comments)/${ID}$`));
+ROUTES.DELETE.push(new RegExp(`^(posts|comments)/${ID}$`));
+const QUERY = /^\?(cursor=[^&]{1,64}|limit=\d{1,3})(&(cursor=[^&]{1,64}|limit=\d{1,3}))?$/;
 
 async function proxy(req: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const token = req.cookies.get(MEMBER_COOKIE)?.value;
@@ -21,7 +32,9 @@ async function proxy(req: NextRequest, context: { params: Promise<{ path: string
   if (length > 4_200_000) return json({ detail: "One-pagers must be smaller than 4 MB" }, 413);
   try {
     const body = req.method === "GET" || req.method === "DELETE" ? undefined : await req.arrayBuffer();
-    const r = await forward(path, { method: req.method, token, body, contentType: req.headers.get("content-type") });
+    const search = req.nextUrl.search;
+    const query = search && QUERY.test(search) ? search : "";
+    const r = await forward(path + query, { method: req.method, token, body, contentType: req.headers.get("content-type") });
     return new Response(r.text, { status: r.status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   } catch {
     return json({ detail: "The TAMID Quant API did not answer in time" }, 502);
