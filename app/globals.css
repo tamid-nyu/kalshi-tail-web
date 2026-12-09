@@ -908,6 +908,14 @@ a.row:hover {
   align-items: center;
   gap: var(--sm);
 }
+.row-name strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row-name .chip {
+  flex: none;
+}
 .row .num {
   font-variant-numeric: tabular-nums;
 }
