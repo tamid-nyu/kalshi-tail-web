@@ -61,6 +61,23 @@ export const C = {
   green: "#2ECC71",
   red: "#E74C3C",
 };
+// Platform nav, then the Kalshi lab's own pages one level down (shown inside the lab).
+const NAV: [string, string][] = [
+  ["Strategies", "/"],
+  ["Datasets", "/datasets"],
+  ["Feed", "/feed"],
+  ["Kalshi", "/kalshi"],
+  ["MCP", "/mcp"],
+];
+const LAB_NAV: [string, string, string][] = [
+  ["Kalshi tail", "Tail", "/kalshi"],
+  ["Kalshi explorer", "Explorer", "/explorer"],
+  ["Uploads", "Uploads", "/uploads"],
+  ["Ingest log", "Ingest log", "/ingest"],
+  ["Backtests", "Backtests", "/runs"],
+  ["API docs", "API docs", "/docs"],
+  ["Write access", "Write access", "/access"],
+];
 export function Shell({
   children,
   active = "Kalshi tail",
@@ -68,6 +85,7 @@ export function Shell({
   children: React.ReactNode;
   active?: string;
 }) {
+  const inLab = LAB_NAV.some(([key]) => key === active);
   return (
     <>
       <header>
@@ -75,28 +93,22 @@ export function Shell({
           <img src="/brand/lockup.png" alt="TAMID Quant" width={170} height={34} />
         </a>
         <nav>
-          {[
-            ["Strategies", "/"],
-            ["MCP", "/mcp"],
-            ["Kalshi tail", "/kalshi"],
-            ["Kalshi explorer", "/explorer"],
-            ["Datasets", "/uploads"],
-            ["Ingest log", "/ingest"],
-            ["Backtests", "/runs"],
-            ["API docs", "/docs"],
-            ["Write access", "/access"],
-            ["Feed", "/feed"],
-          ].map(([s, p]) => (
-            <a
-              aria-current={active === s ? "page" : undefined}
-              key={p}
-              href={p}
-            >
+          {NAV.map(([s, p]) => (
+            <a aria-current={active === s || (inLab && s === "Kalshi") ? "page" : undefined} key={p} href={p}>
               {s}
             </a>
           ))}
         </nav>
       </header>
+      {inLab && (
+        <nav className="lab-nav" aria-label="Kalshi lab">
+          {LAB_NAV.map(([key, label, p]) => (
+            <a aria-current={active === key ? "page" : undefined} key={p} href={p}>
+              {label}
+            </a>
+          ))}
+        </nav>
+      )}
       <main>{children}</main>
       <footer>
         <img src="/brand/mark.svg" alt="TAMID Quant" width={24} height={22} />
