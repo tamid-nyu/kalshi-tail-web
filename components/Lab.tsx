@@ -85,6 +85,7 @@ export function Shell({
             ["Backtests", "/runs"],
             ["API docs", "/docs"],
             ["Write access", "/access"],
+            ["Feed", "/feed"],
           ].map(([s, p]) => (
             <a
               aria-current={active === s ? "page" : undefined}

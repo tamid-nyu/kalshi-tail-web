@@ -7,6 +7,7 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { tags as t } from "@lezer/highlight";
 import { Shell } from "./Lab";
 import { AgentChip } from "./Strategies";
+import PublishButton from "./PublishButton";
 import { MemberBar, SignIn, q, useMember, when } from "./member";
 
 type Check = { id: string; ok: boolean; detail: string };
@@ -27,6 +28,7 @@ type Strategy = {
   model: string | null;
   version: number;
   updated_at: string;
+  published_version?: number | null;
 };
 
 const theme = EditorView.theme(
@@ -219,6 +221,7 @@ export default function StrategyEditor({ id }: { id: string }) {
               {writing ? "Writing…" : "Write script"}
             </button>
           )}
+          <PublishButton id={id} status={s.status} version={s.version} publishedVersion={s.published_version} dirty={dirty} onChange={(v) => setS((x) => x && { ...x, ...v })} />
           <button aria-pressed={sourceOpen} onClick={toggleSource}>
             One-pager
           </button>
