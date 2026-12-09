@@ -28,6 +28,8 @@ ROUTES.POST.push(/^datasets$/, new RegExp(`^strategies/${ID}/(data|runs)$`));
 ROUTES.GET.push(/^leaderboard$/, new RegExp(`^strategies/${ID}/live$`), new RegExp(`^live/${ID}$`));
 ROUTES.POST.push(new RegExp(`^strategies/${ID}/live$`));
 ROUTES.DELETE.push(new RegExp(`^strategies/${ID}/live$`));
+// Password: change it (or set one after a code sign-in).
+ROUTES.POST.push(/^me\/password$/);
 const QUERY = /^\?(cursor=[^&]{1,64}|limit=\d{1,3})(&(cursor=[^&]{1,64}|limit=\d{1,3}))?$/;
 
 async function proxy(req: NextRequest, context: { params: Promise<{ path: string[] }> }) {

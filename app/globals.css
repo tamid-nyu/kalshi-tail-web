@@ -2031,3 +2031,103 @@ i.mark.live-dot {
 .live details.fold summary {
   margin-top: 0;
 }
+
+/* ---------- Password sign-in and the account panel ---------- */
+.sign-in-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sm);
+}
+.sign-in-modes .chip-button {
+  padding: 6px 8px;
+}
+.meter {
+  display: block;
+  height: 3px;
+  background: var(--line);
+}
+.meter > span {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.meter > span.full {
+  background: var(--green);
+}
+button.member-name {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--white);
+  cursor: pointer;
+}
+button.member-name:hover {
+  color: var(--blue);
+}
+/* The panel pushes the page aside (a grid column that grows), never floats over it. */
+.shell-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0px;
+  transition: grid-template-columns 0.34s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.shell-body.with-account {
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+.shell-body > main {
+  width: 100%;
+  min-width: 0;
+}
+.account-panel {
+  overflow: hidden;
+  min-width: 0;
+  border-left: 1px solid var(--blue);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.with-account .account-panel {
+  opacity: 1;
+}
+.account-inner {
+  width: 360px;
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--md);
+  padding: var(--xl) var(--lg);
+}
+.account-inner h3 {
+  margin: 0;
+}
+.password-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm);
+}
+.account-inner > .chip {
+  align-self: start;
+}
+@media (max-width: 900px) {
+  .shell-body,
+  .shell-body.with-account {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .account-panel {
+    order: -1;
+    max-height: 0;
+    border-left: 0;
+    border-bottom: 1px solid var(--blue);
+    transition: max-height 0.34s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.2s;
+  }
+  .with-account .account-panel {
+    max-height: 420px;
+  }
+  .account-inner {
+    width: auto;
+    position: static;
+    padding: var(--lg) var(--md);
+  }
+}
